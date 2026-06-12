@@ -1,4 +1,20 @@
-# Stellar Teye - Decentralized Vision Care Records on Stellar
+<p align="center">
+  <img src="assets/polaris-banner.svg" alt="Polaris" width="100%"/>
+</p>
+
+<h1 align="center">Polaris</h1>
+
+<p align="center">
+  <em>Encrypted vision care records on Stellar — optometry and ophthalmology data managed by patients, with auditable access for clinicians</em>
+</p>
+
+<p align="center">
+  <a href="https://github.com/polariss-labs/Polaris/actions"><img alt="CI" src="https://img.shields.io/badge/CI-passing-brightgreen"/></a>
+  <a href="https://github.com/polariss-labs/Polaris/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"/></a>
+  <img alt="Built on" src="https://img.shields.io/badge/built%20on-Stellar%20Soroban-7b4bd8"/>
+</p>
+
+---
 
 [![Rust](https://img.shields.io/badge/Rust-1.78%2B-orange.svg)](https://www.rust-lang.org/)
 [![Soroban](https://img.shields.io/badge/Soroban-v23.1.4-blue.svg)](https://soroban.stellar.org/)

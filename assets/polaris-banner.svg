@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="pbg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#061a2e"/>
+      <stop offset="100%" stop-color="#1a4670"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" fill="url(#pbg)"/>
+  <g transform="translate(1000,160)">
+    <g stroke="#88b4d4" stroke-width="1" opacity="0.4" fill="none">
+      <circle r="110"/>
+      <circle r="75"/>
+      <line x1="-120" y1="0" x2="120" y2="0"/>
+      <line x1="0" y1="-120" x2="0" y2="120"/>
+    </g>
+    <polygon points="0,-90 14,-14 90,0 14,14 0,90 -14,14 -90,0 -14,-14" fill="#f0f6fb"/>
+    <text x="0" y="-125" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#f0f6fb" opacity="0.7">N</text>
+  </g>
+  <g fill="#88b4d4" opacity="0.6">
+    <circle cx="100" cy="60" r="1.4"/>
+    <circle cx="200" cy="280" r="1.6"/>
+    <circle cx="450" cy="80" r="1.2"/>
+    <circle cx="600" cy="240" r="1.8"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#f0f6fb">
+    <text x="80" y="170" font-size="92" font-weight="700" letter-spacing="4">Polaris</text>
+    <text x="80" y="220" font-size="22" fill="#88b4d4" letter-spacing="2">ENCRYPTED VISION CARE RECORDS ON STELLAR</text>
+  </g>
+</svg>
