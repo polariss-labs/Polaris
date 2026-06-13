@@ -5,434 +5,196 @@
 <h1 align="center">Polaris</h1>
 
 <p align="center">
-  <em>Encrypted vision care records on Stellar — optometry and ophthalmology data managed by patients, with auditable access for clinicians</em>
+  <em>Patient owned health records on Stellar. Encrypted on chain, FHIR compatible, with delegated access for clinicians and ZK proofs for sensitive data.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/polariss-labs/Polaris/actions"><img alt="CI" src="https://img.shields.io/badge/CI-passing-brightgreen"/></a>
   <a href="https://github.com/polariss-labs/Polaris/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"/></a>
   <img alt="Built on" src="https://img.shields.io/badge/built%20on-Stellar%20Soroban-7b4bd8"/>
+  <img alt="Standards" src="https://img.shields.io/badge/standards-FHIR%20%7C%20HL7-88b4d4"/>
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#design-principles">Design principles</a> ·
+  <a href="#smart-contracts">Smart contracts</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#contributing">Contributing</a>
 </p>
 
 ---
 
-[![Rust](https://img.shields.io/badge/Rust-1.78%2B-orange.svg)](https://www.rust-lang.org/)
-[![Soroban](https://img.shields.io/badge/Soroban-v23.1.4-blue.svg)](https://soroban.stellar.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![CI](https://github.com/Stellar-Teye/Teye-Contracts/actions/workflows/ci.yml/badge.svg)](https://github.com/Stellar-Teye/Teye-Contracts/actions)
+## Overview
 
-Stellar Teye is a decentralized smart contract system for secure, encrypted, and role-based management of vision care and optometry records on the Stellar blockchain using Soroban and Rust. The project enables eye care providers and patients to maintain control over sensitive vision data while ensuring privacy, immutability, and auditability. Built specifically for optometry clinics, ophthalmology practices, and vision research institutions transitioning to blockchain-based record keeping.
+Polaris is an open source health records platform built on Stellar Soroban. It started as a vision care records project, focused on optometry and ophthalmology, and has grown into a broader, FHIR compatible records platform that patients own end to end.
 
-The platform provides a comprehensive solution for modern vision care data management, combining the security benefits of blockchain technology with practical healthcare workflows. It's designed for optometrists, ophthalmologists, vision research institutions, and patients who need to maintain confidentiality while enabling secure data sharing between authorized parties.
+Patient records sit encrypted on chain. Clinicians get access only when the patient explicitly delegates it, for the scope and the time the patient chooses. Sensitive attributes can be proven without being revealed, through zero knowledge proofs. Existing electronic medical record (EMR) systems plug in through an FHIR bridge so Polaris fits next to the systems clinicians already use rather than replacing them.
 
----
+## Design principles
 
-## Table of Contents
+- **Patient owned.** The patient holds the keys. No clinic, no vendor and no government issues, withholds or revokes a record.
+- **Encrypted by default.** Every record is encrypted at rest on chain. Access is opt in, scoped and time bounded.
+- **Standards first.** Records map to FHIR resources so they interoperate with existing EMR systems.
+- **Verifiable privacy.** Zero knowledge proofs let a patient or clinician prove an attribute (age, condition, vaccination) without revealing the underlying record.
+- **Auditable.** Every access, delegation and revocation is recorded on chain in an append only audit log.
 
-- [Project Overview](#-project-overview)
-- [Setup Instructions](#-setup-instructions)
-  - [Prerequisites](#-prerequisites)
-  - [Quick Start](#-quick-start)
-  - [Environment Setup](#-environment-setup)
-  - [Running Tests](#-running-tests)
-  - [Network Configuration](#-network-configuration)
-- [Features](#-features)
-- [Project Structure](#-project-structure)
-- [Usage Examples](#-usage-examples)
-- [Deployment](#-deployment)
-- [CI/CD Pipeline](#-cicd-pipeline)
-- [Helpful Links](#-helpful-links)
-- [Contribution Guidelines](#-contribution-guidelines)
-- [License](#-license)
-- [Compliance Documentation](docs/compliance/) - HIPAA compliance and regulatory requirements
-- [Support](#-support)
+## Smart contracts
 
----
+Polaris ships as a suite of Soroban contracts. Each one has a focused responsibility so they can be developed, audited and replaced independently.
 
-## Project Overview
+### Records and access
 
-Stellar Teye transforms vision care record management by leveraging Stellar's blockchain infrastructure to create an immutable, secure, and patient-centric eye care data ecosystem. The system addresses critical healthcare challenges including data breaches, interoperability issues, and patient privacy concerns through cryptographic security and decentralized governance.
+| contract | purpose |
+|---|---|
+| `vision_records` | Original optometry and ophthalmology record store. Still the most exercised module. |
+| `fhir` | FHIR resource registry and mapping for clinical records. |
+| `emr_bridge` | Integration adapter for legacy EMR systems via FHIR. |
+| `identity` | Patient and clinician identity, with verifiable credentials. |
+| `key_manager` | Key custody, rotation and recovery for patients. |
+| `delegation` | Time bounded scope based access grants from patient to clinician. |
+| `state_channel` | Off chain state channels for high frequency clinical reads. |
 
-### Key Benefits
+### Privacy and verification
 
-| Benefit | Description |
-|---------|-------------|
-| **Enhanced Security** | Military-grade encryption protects sensitive vision data |
-| **Patient Control** | Patients grant and revoke access to their records |
-| **Interoperability** | Standardized format enables seamless data exchange |
-| **Audit Trail** | Complete, immutable history of all record access and modifications |
-| **Vision-Specific** | Tailored for optometry and ophthalmology workflows |
+| contract | purpose |
+|---|---|
+| `zk_verifier` | Verifies zero knowledge proofs for attribute disclosure. |
+| `zk_voting` | Privacy preserving on chain voting for governance. |
+| `compliance` | Compliance rule enforcement (HIPAA aligned, GDPR aware). |
+| `audit` | Append only audit log of every access, grant and revocation. |
+| `events` | Structured event emission for indexers and downstream apps. |
 
-### Target Users
+### Governance and economy
 
-- Optometry clinics and ophthalmology practices
-- Vision research institutions
-- Eye care insurance providers
-- Patients seeking control over their vision data
-- Optical retail chains and laboratories
+| contract | purpose |
+|---|---|
+| `governor` | Protocol governance with proposal lifecycle. |
+| `timelock` | Mandatory delay before governance decisions take effect. |
+| `treasury` | Protocol treasury for grants and audits. |
+| `staking` | Validator staking for compliance attesters. |
+| `metering` | Usage based metering for paid clinical reads. |
+| `vault` | Secure long lived storage for patient backups. |
 
----
+### Infrastructure
 
-## Setup Instructions
+| contract | purpose |
+|---|---|
+| `orchestrator` | Cross contract workflow coordination. |
+| `cross_chain` | Cross chain bridge module for partner ecosystems. |
+| `ai_integration` | Verified AI inference for clinical decision support. |
+| `analytics` | Aggregated, patient consented analytics. |
+| `common` | Shared types, errors and helpers across the suite. |
+
+## Architecture
+
+```
+polaris/
+  contracts/            Soroban smart contracts (Rust, 25+ modules)
+    vision_records/     Core optometry/ophthalmology records
+    fhir/               FHIR resource registry
+    emr_bridge/         FHIR EMR adapter
+    identity/           Patient and clinician identity
+    key_manager/        Patient key custody and recovery
+    delegation/         Scoped time bounded access grants
+    zk_verifier/        Zero knowledge proof verification
+    zk_voting/          Privacy preserving governance voting
+    compliance/         HIPAA aligned compliance rules
+    audit/              Append only access audit
+    governor/           Protocol governance
+    timelock/           Governance execution delay
+    treasury/           Protocol treasury
+    staking/            Compliance attester staking
+    ai_integration/     Verified AI inference
+    ...
+  sdk/                  TypeScript SDK for integrators
+  example/              Reference integration with a sample clinic
+  fuzz/                 Differential fuzz harness
+  scripts/              Deployment automation
+  docs/                 Architecture, threat model, FHIR mappings
+```
+
+### Data flow
+
+- **On chain**: encrypted records, delegations, audit entries, governance state, ZK proof verifications.
+- **Off chain**: large media (DICOM imaging, scans, PDFs) referenced by content hash, decrypted only with patient keys.
+- **EMR bridge**: clinical systems read and write through the FHIR adapter without touching raw Soroban calls.
+
+## Tech stack
+
+- **Smart contracts**: Rust, Soroban SDK, 25+ contract modules
+- **SDK**: TypeScript for integrators
+- **Testing**: Soroban contract framework, fuzz harness, integration tests
+- **Tooling**: Cargo, Make, deny.toml supply chain checks
+
+## Getting started
 
 ### Prerequisites
 
-Before you begin, ensure you have the following installed:
+- Rust 1.78 or newer and the Soroban CLI
+- A Stellar testnet account with funded XLM
+- (Optional) An EMR system that speaks FHIR for the bridge integration tests
 
-- **Rust 1.78.0+** - [Install Rust](https://www.rust-lang.org/tools/install)
-- **Soroban CLI v23.1.4+** - [Install Soroban](https://soroban.stellar.org/docs/getting-started/installation)
-- **Git** - For version control
-- **Make** - For using the provided Makefile (optional but recommended)
-
-### Quick Start
-
-Get up and running in under 5 minutes:
+### Clone and build
 
 ```bash
-# Clone the repository
-git clone https://github.com/Stellar-Teye/Teye-Contracts.git
-cd Teye-Contracts
-
-# Run the automated setup script
-chmod +x setup.sh
-./setup.sh
-
-# Or use the Makefile for step-by-step setup
-make setup
-```
-
-### Environment Setup
-
-#### Option 1: Automated Setup (Recommended)
-
-The `setup.sh` script handles everything automatically:
-
-```bash
+git clone https://github.com/polariss-labs/Polaris.git
+cd Polaris
 ./setup.sh
 ```
 
-This script will:
-- Install Rust 1.78.0 and required targets
-- Install Soroban CLI v23.1.4
-- Set up project structure
-- Configure Soroban networks (local, testnet, futurenet)
-- Build the project and run tests
-- Generate default identity
+The setup script provisions the Rust toolchain, the Soroban CLI and the project specific toolchain pins.
 
-#### Option 2: Manual Setup
+### Build the contracts
 
 ```bash
-# Install Rust targets and components
-rustup target add wasm32-unknown-unknown
-rustup component add rustfmt clippy rust-src
-
-# Install Soroban CLI
-cargo install --locked soroban-cli
-
-# Configure Soroban
-soroban config identity generate default
-soroban config network add local \
-    --rpc-url http://localhost:8000/soroban/rpc \
-    --network-passphrase "Standalone Network ; February 2017"
-
-# Build the project
-cargo build --all-targets
-
-# Run tests to verify setup
-cargo test --all
-```
-
-### Running Tests
-
-Ensure everything is working correctly:
-
-```bash
-# Run all tests
-make test
-
-# Or use cargo directly
-cargo test --all
-
-# Run specific test types
-make test-unit          # Unit tests only
-make test-integration   # Integration tests only
-```
-
-### Network Configuration
-
-The project supports multiple Stellar networks:
-
-```bash
-# Start local development network
-make start-local
-# or
-soroban network start local
-
-# Deploy to local network
-make deploy-local
-
-# Stop local network
-make stop-local
-```
-
-**Available Networks:**
-
-| Network | URL | Purpose |
-|---------|-----|---------|
-| Local | `http://localhost:8000/soroban/rpc` | Development |
-| Testnet | `https://soroban-testnet.stellar.org:443` | Testing |
-| Futurenet | `https://rpc-futurenet.stellar.org:443` | Staging |
-
----
-
-## Features
-
-- Encrypted on-chain vision care records storage
-- Role-based access control (patients, optometrists, ophthalmologists, admins)
-- Immutable timestamping and full history tracking
-- Comprehensive eye exam and prescription data management
-- Public key-based identity verification
-- Fully testable, modular, and CI-enabled
-- Gas-efficient contract design
-- Decentralized governance with Governor + Timelock (proposals, voting, queued execution)
-- Vision health analytics and trend tracking
-- Multi-provider record sharing
-- AI-powered vision analysis integration with provider verification and anomaly flagging
-
----
-
-## Project Structure
-
-```
-Teye-Contracts/
-│
-├── contracts/
-│   └── vision_records/
-│       ├── src/
-│       │   └── lib.rs           # Main contract logic
-│       └── Cargo.toml           # Contract dependencies
-│
-├── scripts/                     # Deployment and interaction scripts
-│   ├── deploy.sh               # Contract deployment
-│   ├── interact.sh             # Contract interaction
-│   └── test_scripts/           # Test utilities
-│
-├── tests/
-│   ├── integration/            # Integration tests
-│   └── unit/                   # Unit tests
-│
-├── docs/                       # Documentation
-│   ├── api.md                  # API reference
-│   └── architecture.md         # Architecture details
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml              # Continuous integration
-│
-├── setup.sh                    # Automated setup script
-├── Makefile                    # Build automation
-├── Dockerfile                  # Docker support
-├── Cargo.toml                  # Workspace configuration
-└── README.md                   # This file
-```
-
----
-
-## Usage Examples
-
-### Basic Contract Interaction
-
-```rust
-// Register a new patient
-let patient_id = client.register_patient(&env, &patient_address, &patient_data);
-
-// Add a vision exam record
-let record_id = client.add_exam_record(&env, &patient_id, &exam_data);
-
-// Grant access to an optometrist
-client.grant_access(&env, &patient_id, &optometrist_address, &AccessLevel::Read);
-
-// Retrieve vision records
-let records = client.get_patient_records(&env, &patient_id);
-```
-
-### Using the Makefile
-
-```bash
-# Build all contracts
 make build
-
-# Run all tests
 make test
-
-# Deploy to testnet
-make deploy-testnet
-
-# Generate documentation
-make docs
 ```
 
----
-
-## Deployment
-
-### Local Development
+### Run the differential fuzz harness
 
 ```bash
-make deploy-local
+cd fuzz
+cargo +nightly fuzz run access_control
 ```
 
-### Testnet Deployment
+## Roadmap
 
-```bash
-# Configure testnet identity
-soroban config identity generate deployer
+- [x] Vision care record contract and audit log
+- [x] FHIR mapping and EMR bridge
+- [x] Delegation contract with scoped time bounded grants
+- [x] Zero knowledge proof verifier
+- [x] Governance, timelock, treasury contracts
+- [x] AI integration contract for verified inference
+- [ ] HIPAA aligned compliance certification (in progress)
+- [ ] External audit of `delegation`, `key_manager` and `zk_verifier`
+- [ ] Production EMR bridge pilots with partner clinics
+- [ ] Mainnet release for vision care
+- [ ] Broader specialty rollout (cardiology, primary care)
 
-# Fund the account (use Stellar Laboratory)
-# Deploy contracts
-make deploy-testnet
-```
+## Contributing
 
-### Production Deployment
+Polaris is a large surface area project. Open issues are tagged by module so contributors can focus.
 
-```bash
-# Ensure all tests pass
-make test
+1. Pick an unassigned issue tagged for a module you want to work on.
+2. Comment on the issue so a maintainer can assign you.
+3. Fork the repo, create a branch (`feat/123-short-description`), open a pull request that references the issue.
+4. A maintainer will review within 48 hours.
 
-# Build optimized contracts
-make build-release
+Module changes touching `delegation`, `key_manager`, `compliance` or `zk_verifier` require two reviewers and an explicit note about privacy implications.
 
-# Deploy to mainnet (requires proper key management)
-make deploy-mainnet
-```
+## Security
 
----
+Polaris handles patient data. If you find a vulnerability:
 
-## CI/CD Pipeline
+- Do **not** open a public issue.
+- Read [SECURITY.md](SECURITY.md) for the disclosure process and contact.
 
-### GitHub Actions Workflows
-
-| Workflow | Trigger | Purpose |
-|----------|---------|---------|
-| `ci.yml` | Push/PR | Build, test, lint |
-| `security.yml` | Push/PR/Daily | Security scanning |
-| `deploy-testnet.yml` | Push to develop | Auto-deploy to testnet |
-| `deploy-mainnet.yml` | Manual | Production deployment |
-
-### Deployment Scripts
-
-```bash
-# Deploy with rollback support
-./scripts/deploy_with_rollback.sh testnet
-
-# Monitor deployment status
-./scripts/monitor_deployments.sh
-
-# Check deployment status
-./scripts/deployment_status.sh
-```
-
----
-
-## Helpful Links
-
-### Documentation
-
-- [API Reference](docs/api.md)
-- [Architecture Overview](docs/architecture.md)
-- [Data Flow Diagrams](docs/data-flows.md)
-- [Security Model](docs/security.md)
-- [Production Runbook](docs/runbook/README.md)
-
-### Repository Resources
-
-- [Contributing Guide](CONTRIBUTING.md)
-- [Contributor Onboarding](docs/onboarding/README.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-- [Changelog](CHANGELOG.md)
-
-### External Resources
-
-- [Stellar Developer Docs](https://developers.stellar.org/)
-- [Soroban Documentation](https://soroban.stellar.org/docs)
-- [Rust Documentation](https://doc.rust-lang.org/)
-
----
-
-## Contribution Guidelines
-
-We welcome contributions! Please follow these guidelines:
-
-Start with the [Contributor Onboarding](docs/onboarding/README.md) guide for a full setup and first-PR walkthrough.
-
-### Getting Started
-
-1. **Fork** the repository
-2. **Clone** your fork locally
-3. **Create** a feature branch: `git checkout -b feature/your-feature`
-4. **Make** your changes
-5. **Test** your changes: `cargo test --all`
-6. **Commit** with a descriptive message
-7. **Push** to your fork
-8. **Submit** a Pull Request
-
-### Development Workflow
-
-```bash
-# Create a feature branch
-git checkout -b feature/issue-number-description
-
-# Make changes and test
-cargo fmt
-cargo clippy
-cargo test --all
-
-# Commit changes
-git commit -m "feat: description of changes (closes #issue-number)"
-
-# Push and create PR
-git push origin feature/issue-number-description
-```
-
-### Code Standards
-
-- Follow Rust style guidelines (`cargo fmt`)
-- Pass all Clippy lints (`cargo clippy`)
-- Write tests for new functionality
-- Update documentation as needed
-- Use conventional commit messages
-
-### Review Process
-
-1. All PRs require at least one approval
-2. CI must pass before merging
-3. Maintain test coverage above 80%
-4. Address all review comments
-
-### Definition of Done
-
-- [ ] Code compiles without warnings
-- [ ] All tests pass
-- [ ] Documentation updated
-- [ ] PR description is complete
-- [ ] Linked to relevant issue
-
----
+The `delegation`, `key_manager` and `zk_verifier` contracts are scheduled for external audit before any production EMR bridge deployment. Audit reports will be linked here when available.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/Stellar-Teye/Teye-Contracts/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Stellar-Teye/Teye-Contracts/discussions)
-- **Discord**: [Join our Discord](https://discord.gg/stellar-teye)
-
----
-
-<p align="center">
-  Built with on Stellar
-</p>
+[MIT](LICENSE)
